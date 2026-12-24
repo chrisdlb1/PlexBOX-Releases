@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<!-- Privileges as in HG-ERIK's GPU video player, which uses the same decoder. -->
+<xex>
+  <titleid id="0x504C4258"/>
+  <privilege id="5"/>
+  <privilege id="6"/>  <!-- insecure sockets: ordinary connections (DashLaunch sockpatch = false) -->
+  <privilege id="8"/>
+  <privilege id="36"/>
+  <privilege id="41"/>
+  <privilege id="45"/>
+</xex>
