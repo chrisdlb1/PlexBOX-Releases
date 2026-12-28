@@ -35,7 +35,22 @@ struct Item {
 };
 
 struct Section {
-	std::string key, title, type; // movie or show
+	std::string key, title, type; // movie, show or artist
+};
+
+// An artist, album, song or playlist.
+struct Music {
+	std::string key, type; // ratingKey; artist, album, track or playlist
+	std::string title;
+	std::string artist, album;       // of an album or song
+	std::string artist_key, album_key;
+	std::string thumb;               // server path of the artwork
+	std::string genre;
+	std::string part, codec;         // a song's file on the server, and its sound
+	int size;                        // of that file, in bytes
+	int year, index, duration_ms, count; // count: the songs in an album or playlist
+	bool played;
+	Music() : size(0), year(0), index(0), duration_ms(0), count(0), played(false) {}
 };
 
 struct Person {
@@ -100,6 +115,9 @@ public:
 	// whole list's length.
 	bool Items(const std::string &base, const std::string &token, const std::string &path, int start, int count,
 		std::vector<Item> &items, int &total, std::string &error);
+	// One page of a music list; path is the server's, total the whole list's length.
+	bool MusicList(const std::string &base, const std::string &token, const std::string &path, int start, int count,
+		std::vector<Music> &items, int &total, std::string &error);
 	bool Metadata(const std::string &base, const std::string &token, const std::string &key, Details &details,
 		std::string &error);
 	bool Search(const std::string &base, const std::string &token, const std::string &query, std::vector<Item> &items,

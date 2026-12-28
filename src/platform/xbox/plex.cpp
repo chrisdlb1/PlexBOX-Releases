@@ -413,7 +413,7 @@ bool Api::Sections(const std::string &base, const std::string &token, std::vecto
 		section.key = Str(d, "key");
 		section.title = Str(d, "title");
 		section.type = Str(d, "type");
-		if (section.type == "movie" || section.type == "show")
+		if (section.type == "movie" || section.type == "show" || section.type == "artist")
 			sections.push_back(section);
 	}
 	Log("plex: %u libraries", static_cast<unsigned>(sections.size()));
@@ -434,6 +434,63 @@ bool Api::Items(const std::string &base, const std::string &token, const std::st
 	Json json(response.body);
 	const cJSON *container = Get(json.root, "MediaContainer");
 	ReadItems(Get(container, "Metadata"), items);
+	total = static_cast<int>(Number(container, "totalSize"));
+	if (total == 0)
+		total = static_cast<int>(Number(container, "size"));
+	return true;
+}
+
+bool Api::MusicList(const std::string &base, const std::string &token, const std::string &path, int start, int count,
+	std::vector<Music> &items, int &total, std::string &error)
+{
+	char page[96];
+	sprintf_s(page, "%cX-Plex-Container-Start=%d&X-Plex-Container-Size=%d",
+		path.find('?') == std::string::npos ? '?' : '&', start, count);
+	const net::Response response = Call("GET", base + path + page, token);
+	if (!Ok(response)) {
+		error = Why(response);
+		return false;
+	}
+	Json json(response.body);
+	const cJSON *container = Get(json.root, "MediaContainer");
+	const cJSON *m;
+	cJSON_ArrayForEach(m, Get(container, "Metadata")) {
+		Music item;
+		item.type = Str(m, "type");
+		if (item.type != "artist" && item.type != "album" && item.type != "track" && item.type != "playlist")
+			continue;
+		item.key = Str(m, "ratingKey");
+		item.title = Str(m, "title");
+		item.thumb = Str(m, "thumb");
+		item.year = static_cast<int>(Number(m, "year"));
+		item.index = static_cast<int>(Number(m, "index"));
+		item.duration_ms = static_cast<int>(Number(m, "duration"));
+		item.count = static_cast<int>(Number(m, "leafCount"));
+		item.played = Number(m, "lastViewedAt") > 0;
+		item.genre = Tags(Get(m, "Genre"), 2);
+		if (item.type == "album") {
+			item.artist = Str(m, "parentTitle");
+			item.artist_key = Str(m, "parentRatingKey");
+		} else if (item.type == "track") {
+			// a compilation's song names its own performer in originalTitle
+			item.artist = Str(m, "originalTitle");
+			if (item.artist.empty())
+				item.artist = Str(m, "grandparentTitle");
+			item.artist_key = Str(m, "grandparentRatingKey");
+			item.album = Str(m, "parentTitle");
+			item.album_key = Str(m, "parentRatingKey");
+			if (item.thumb.empty())
+				item.thumb = Str(m, "parentThumb");
+			const cJSON *media = cJSON_GetArrayItem(Get(m, "Media"), 0);
+			item.codec = Str(media, "audioCodec");
+			const cJSON *part = cJSON_GetArrayItem(Get(media, "Part"), 0);
+			item.part = Str(part, "key");
+			item.size = static_cast<int>(Number(part, "size"));
+		} else if (item.type == "playlist") {
+			item.thumb = Str(m, "composite");
+		}
+		items.push_back(item);
+	}
 	total = static_cast<int>(Number(container, "totalSize"));
 	if (total == 0)
 		total = static_cast<int>(Number(container, "size"));
@@ -539,8 +596,19 @@ bool Api::Search(const std::string &base, const std::string &token, const std::s
 	}
 	Json json(response.body);
 	const cJSON *h;
-	cJSON_ArrayForEach(h, Get(Get(json.root, "MediaContainer"), "Hub"))
+	cJSON_ArrayForEach(h, Get(Get(json.root, "MediaContainer"), "Hub")) {
 		ReadItems(Get(h, "Metadata"), items);
+		const cJSON *m;
+		cJSON_ArrayForEach(m, Get(h, "Metadata")) { // artists and albums; a song is found by way of them
+			const std::string type = Str(m, "type");
+			if (type != "artist" && type != "album")
+				continue;
+			Item item = ReadItem(m);
+			item.subtitle = type == "album" ? Str(m, "parentTitle") : "Artist";
+			item.show_key = Str(m, "parentRatingKey"); // an album's artist
+			items.push_back(item);
+		}
+	}
 	return true;
 }
 

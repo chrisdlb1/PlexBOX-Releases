@@ -1,7 +1,7 @@
 # Builds build\PlexBOX.xex with the Xbox 360 XDK's own compiler. No Visual Studio needed.
 # The XDK is found in $env:PLEXBOX_XDK, else %USERPROFILE%\xdk21256. Its files are never copied into the repo.
 $ErrorActionPreference = "Stop"
-$version = "0.8.1"
+$version = "0.9.0"
 $repo = Split-Path -Parent $PSScriptRoot
 $xdk = if ($env:PLEXBOX_XDK) { $env:PLEXBOX_XDK } else { Join-Path $env:USERPROFILE "xdk21256" }
 $bin = Join-Path $xdk "bin\win32"
@@ -13,7 +13,7 @@ New-Item -ItemType Directory -Force $out | Out-Null
 $sources = Get-ChildItem (Join-Path $repo "src\platform\xbox\*.cpp")
 $tls = Join-Path $repo "third_party\mbedtls"
 $json = Join-Path $repo "third_party\cjson"
-$defines = @("/I$json", "/I$repo\third_party\minimp3", "/I$repo\third_party\faad2\include", "/I$repo\third_party\a52dec\include", "/DMBEDTLS_USER_CONFIG_FILE=\`"mbedtls_user_config.h\`"", "/I$tls\include", "/I$repo\src\platform\xbox")
+$defines = @("/I$json", "/I$repo\third_party\minimp3", "/I$repo\third_party\faad2\include", "/I$repo\third_party\a52dec\include", "/I$repo\third_party\dr_flac", "/DMBEDTLS_USER_CONFIG_FILE=\`"mbedtls_user_config.h\`"", "/I$tls\include", "/I$repo\src\platform\xbox")
 
 # mbedTLS is built once; delete build\xbox\mbedtls.lib after changing its configuration.
 if (-not (Test-Path "$out\mbedtls.lib")) {

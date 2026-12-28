@@ -1,5 +1,15 @@
 # Version history
 
+## 0.9.0 - 2026-12-28
+- Music: your music libraries are in the side menu, with Recently Played, Recently Added, playlists, and pages for Artists, Albums, Playlists and Songs.
+- Music keeps playing while you browse, with a small player along the bottom. START opens Now Playing from anywhere.
+- Now Playing opens on a full screen visualiser with eight MilkDrop and Geiss style visualisations. Y, or the button at the bottom left, switches between it and the artwork with what is up next.
+- LB and RB change the visualisation, LT and RT change the song.
+- Hold A on a song, album, artist or playlist for Play next, Add to queue and more.
+- Search also finds artists and albums.
+- The side menu, and the menu in the video player, now open with the BACK button instead of X.
+- FLAC music plays lossless, straight from the file, and MP3 files play as they are. Other formats (and a FLAC over 128 MB) are converted to MP3 by the server. 24-bit files play at 16 bits.
+
 ## 0.8.1 - 2026-12-24
 - The app is now called just PlexBOX. Settings and sign-in are kept.
 - Its files and folder are now named PlexBOX too.

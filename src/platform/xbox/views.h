@@ -44,7 +44,7 @@ const WORD kLeftTrigger = 0x0400, kRightTrigger = 0x0800;
 
 // A button on the controller and what it does here.
 struct Hint {
-	char button; // A, B, X or Y
+	char button; // A, B, X or Y; K Back, S Start, L LB and RB, T LT and RT
 	const char *label;
 };
 
@@ -59,11 +59,13 @@ struct View {
 	virtual int Cursor() const { return 0; }        // changes whenever the highlight moves; drives the move sounds
 	virtual bool PlainMoves() const { return false; } // buttons and lists: the plain Focus sound in every direction
 	virtual bool Typing() const { return false; }   // the highlight is on an on-screen keyboard
-	virtual bool HasMenu() const { return false; }  // a pop-up menu of its own is open: X does not open the side menu
+	virtual bool HasMenu() const { return false; }  // a pop-up menu of its own is open: Back does not open the side menu
 	virtual void Update(WORD pressed) = 0;
 	virtual void Draw() = 0;
-	// Views reached from the rail show it, and Left or B at their left edge opens it.
+	// Views reached from the rail show it, and Back, or Left at their left edge, opens it.
 	virtual bool HasRail() const { return false; }
+	virtual bool IsNowPlaying() const { return false; }
+	virtual bool OwnSounds() const { return false; } // plays its own for A and B (A acts when let go)
 	virtual bool AtLeftEdge() const { return true; }
 	virtual ~View() {}
 };
@@ -85,6 +87,10 @@ ViewPtr MakeShow(const std::string &show_key, const std::string &season_key);
 ViewPtr MakeSearch();
 ViewPtr MakeSettings();
 ViewPtr MakePlayer(const plex::Item &item, int start_ms);
+ViewPtr MakeMusic(const plex::Section &section);
+ViewPtr MakeAlbum(const plex::Music &album); // or a playlist
+ViewPtr MakeArtist(const plex::Music &artist);
+ViewPtr MakeNowPlaying();
 // The right view for a chosen card.
 void Open(const plex::Item &item);
 void Toast(const std::string &text);
@@ -114,3 +120,6 @@ void Card(const plex::Item &item, bool wide, int x, int y, bool focused);
 void RailShade(int y, int h);
 // The fading artwork behind home and detail screens.
 void Backdrop(const std::string &path);
+// The small player in the bottom bar, while there is music.
+void DrawMiniPlayer();
+bool WantsNowPlaying(); // a music screen started a song and the player should open (asked once)

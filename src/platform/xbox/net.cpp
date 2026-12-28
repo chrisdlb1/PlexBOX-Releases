@@ -436,4 +436,125 @@ Response Client::Request(const char *method, const std::string &url, const std::
 	return response;
 }
 
+bool Client::Download(const std::string &url, const std::vector<std::string> &headers, const Sink &sink, int &status,
+	std::string &error)
+{
+	status = 0;
+	const bool secure = url.compare(0, 8, "https://") == 0;
+	if (!secure && url.compare(0, 7, "http://") != 0) {
+		error = "not an http address";
+		return false;
+	}
+	const size_t start = secure ? 8 : 7;
+	const size_t slash = url.find('/', start);
+	std::string host = url.substr(start, slash == std::string::npos ? std::string::npos : slash - start);
+	const std::string host_header = host;
+	const std::string path = slash == std::string::npos ? "/" : url.substr(slash);
+	int port = secure ? 443 : 80;
+	const size_t colon = host.find(':');
+	if (colon != std::string::npos) {
+		port = atoi(host.c_str() + colon + 1);
+		host.erase(colon);
+	}
+	std::string request = "GET " + path + " HTTP/1.1\r\nHost: " + host_header + "\r\nConnection: close\r\n";
+	for (size_t i = 0; i < headers.size(); ++i)
+		request += headers[i] + "\r\n";
+	request += "\r\n";
+
+	if (secure && !state_->tls.Setup()) {
+		error = "cacert.pem is missing or unreadable";
+		return false;
+	}
+	in_addr address;
+	if (!Resolve(host, address)) {
+		error = "cannot find " + host;
+		return false;
+	}
+	std::unique_ptr<Stream> stream(new Stream);
+	stream->socket = Connect(address, port);
+	if (stream->socket == INVALID_SOCKET) {
+		error = "cannot connect to " + host;
+		return false;
+	}
+	if (secure && !stream->Secure(state_->tls.config, host, error))
+		return false;
+	if (!stream->Write(request)) {
+		error = "no answer from " + host;
+		return false;
+	}
+
+	std::vector<char> buffer(16384);
+	std::string pending; // the headers, then in a chunked answer whatever is not yet a whole chunk
+	bool in_body = false, chunked = false, sized = false;
+	unsigned long long left = 0; // of the body (sized) or of the current chunk (chunked)
+	for (;;) {
+		const int got = stream->Read(&buffer[0], buffer.size());
+		if (got <= 0) {
+			if (in_body && !chunked && !sized && got == 0)
+				return true; // the close is the end
+			error = "the connection was lost";
+			return false;
+		}
+		pending.append(&buffer[0], got);
+		if (!in_body) {
+			const size_t blank = pending.find("\r\n\r\n");
+			if (blank == std::string::npos) {
+				if (pending.size() > 65536) {
+					error = "not an answer";
+					return false;
+				}
+				continue;
+			}
+			const std::string head = Lower(pending.substr(0, blank + 2));
+			status = atoi(head.c_str() + head.find(' ') + 1);
+			if (status < 200 || status >= 300) {
+				char text[32];
+				sprintf_s(text, "error %d", status);
+				error = text;
+				return false;
+			}
+			chunked = head.find("\r\ntransfer-encoding: chunked") != std::string::npos;
+			const size_t length = head.find("\r\ncontent-length:");
+			if (!chunked && length != std::string::npos) {
+				sized = true;
+				left = _strtoui64(head.c_str() + length + 17, 0, 10);
+			}
+			pending.erase(0, blank + 4);
+			in_body = true;
+		}
+		if (!chunked) {
+			size_t take = pending.size();
+			if (sized && take > left)
+				take = static_cast<size_t>(left);
+			if (take && !sink(pending.data(), take))
+				return false;
+			pending.clear();
+			if (sized && (left -= take) == 0)
+				return true;
+			continue;
+		}
+		for (;;) { // as much of the chunks as is here
+			if (left) {
+				const size_t take = pending.size() < left ? pending.size() : static_cast<size_t>(left);
+				if (!take)
+					break;
+				if (!sink(pending.data(), take))
+					return false;
+				pending.erase(0, take);
+				left -= take;
+				continue;
+			}
+			while (pending.compare(0, 2, "\r\n") == 0) // the end of the chunk before
+				pending.erase(0, 2);
+			const size_t line = pending.find("\r\n");
+			if (line == std::string::npos)
+				break;
+			left = strtoul(pending.c_str(), 0, 16);
+			if (!left)
+				return true;
+			pending.erase(0, line + 2);
+		}
+	}
+}
+
 } // namespace net

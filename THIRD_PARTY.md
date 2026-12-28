@@ -12,6 +12,7 @@
 | [Mbed TLS 2.16.12](https://github.com/Mbed-TLS/mbedtls) | third_party/mbedtls (submodule) | Apache-2.0 |
 | [FAAD2 2.8.8](https://github.com/knik0/faad2), AAC sound | third_party/faad2 (submodule) | GPL-2.0-or-later |
 | [a52dec (liba52)](https://git.adelielinux.org/community/a52dec), AC-3 sound | third_party/a52dec (submodule) | GPL-2.0-or-later |
+| [dr_flac 0.13](https://github.com/mackron/dr_libs), FLAC sound | third_party/dr_flac | Public domain or MIT-0 |
 | [Mozilla CA certificate list](https://curl.se/docs/caextract.html) | assets/cacert.pem | MPL-2.0 |
 | H.264 decoder calls, adapted from [Xbox 360 GPU Video Decoding](https://github.com/HG-ERIK/Xbox360-GPU-Video-Decoding), (C) 2026 HG-ERIK | src/platform/xbox/h264.cpp, h264.h, xex.xml | GPL-3.0-or-later |
 

@@ -12,7 +12,8 @@ enum IconCode {
 	kIconHome = 0xE88A, kIconMovie = 0xE02C, kIconTv = 0xE333, kIconMusicVideo = 0xE063, kIconSearch = 0xE8B6,
 	kIconSettings = 0xE8B8, kIconPlay = 0xE037, kIconReplay = 0xE042, kIconWatched = 0xE86C, kIconUnwatched = 0xE15D,
 	kIconPause = 0xE034, kIconPrevious = 0xE045, kIconNext = 0xE044, kIconCaptions = 0xE01C, kIconMore = 0xE5D3, kIconExit = 0xE879,
-	kIconPerson = 0xE7FD, kIconServer = 0xE875, kIconSeasons = 0xE04A, kIconHide = 0xE8F5, kIconInfo = 0xE88E
+	kIconPerson = 0xE7FD, kIconServer = 0xE875, kIconSeasons = 0xE04A, kIconHide = 0xE8F5, kIconInfo = 0xE88E,
+	kIconShuffle = 0xE043, kIconRepeat = 0xE040, kIconQueue = 0xE03D, kIconVisual = 0xE1B8, kIconAlbum = 0xE019
 };
 
 bool Init(IDirect3DDevice9 *device);
@@ -31,6 +32,9 @@ void Corner(int x, int y, int w, int h, int radius, int size, D3DCOLOR colour);
 void Gradient(int x, int y, int w, int h, D3DCOLOR from, D3DCOLOR to, bool left_to_right);
 // The texture at its own size, the middle part cut to w x h if it is larger.
 void Image(int x, int y, int w, int h, IDirect3DTexture9 *texture, int radius = 0, D3DCOLOR tint = 0xFFFFFFFF);
+
+// The whole texture stretched over w x h, smoothed and blurred: artwork as a background.
+void Blurred(int x, int y, int w, int h, IDirect3DTexture9 *texture, D3DCOLOR tint);
 
 // y is the top of the line. Text is UTF-8; a max_width above zero cuts it off with an ellipsis. Returns its width.
 int Text(Font font, int x, int y, D3DCOLOR colour, const std::string &text, int max_width = 0);

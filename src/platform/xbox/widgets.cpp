@@ -43,6 +43,26 @@ void Focus(int x, int y, int w, int h, int radius, const std::string &id)
 void DrawHints(int x, int y, const std::vector<Hint> &hints)
 {
 	for (size_t i = 0; i < hints.size(); ++i) {
+		// Buttons without a picture of their own: grey key caps with their names.
+		const char *const caps = hints[i].button == 'K' ? "BACK" : hints[i].button == 'S' ? "START"
+			: hints[i].button == 'L' ? "LB RB" : hints[i].button == 'T' ? "LT RT" : 0;
+		if (caps) {
+			const std::string names(caps);
+			for (size_t at = 0; at < names.size();) {
+				size_t end = names.find(' ', at);
+				if (end == std::string::npos)
+					end = names.size();
+				const std::string name = names.substr(at, end - at);
+				const int w = ui::Width(ui::kRegular24, name) + 20;
+				ui::Rect(x, y - 17, w, 34, 0xFF4A4D57, 10);
+				ui::Text(ui::kRegular24, x + 10, y - ui::LineHeight(ui::kRegular24) / 2, 0xFFFFFFFF, name);
+				x += w + 8;
+				at = end + 1;
+			}
+			x += 4;
+			x += ui::Text(ui::kRegular24, x, y - ui::LineHeight(ui::kRegular24) / 2, kSoft, hints[i].label) + 34;
+			continue;
+		}
 		const D3DCOLOR colour = hints[i].button == 'A' ? 0xFF2E9E44 : hints[i].button == 'B' ? 0xFFD03A34
 			: hints[i].button == 'X' ? 0xFF2D6FD2 : 0xFFD99A12;
 		if (!ui::PadButton(hints[i].button, x + 20, y)) {
@@ -125,7 +145,8 @@ void PopMenu(int x, int y, int w, const std::vector<std::string> &rows, int focu
 
 void Card(const plex::Item &item, bool wide, int x, int y, bool focused)
 {
-	const int w = wide ? kWideW : kPosterW, h = wide ? kWideH : kPosterH;
+	const bool music = item.type == "artist" || item.type == "album"; // square artwork
+	const int w = wide ? kWideW : kPosterW, h = wide ? kWideH : music ? kPosterW : kPosterH;
 	if (x + w < 0 || x > 1920 || y + h + 90 < 0 || y > 1080)
 		return;
 	if (focused)
@@ -165,6 +186,19 @@ void Backdrop(const std::string &path)
 
 void Open(const plex::Item &item)
 {
+	if (item.type == "artist" || item.type == "album") {
+		plex::Music m;
+		m.type = item.type;
+		m.key = item.key;
+		m.title = item.title;
+		m.thumb = item.poster;
+		if (item.type == "album") {
+			m.artist = item.subtitle;
+			m.artist_key = item.show_key;
+		}
+		nav::Push(item.type == "artist" ? MakeArtist(m) : MakeAlbum(m));
+		return;
+	}
 	if (item.type == "show")
 		nav::Push(MakeShow(item.key, ""));
 	else if (item.type == "season")

@@ -5,6 +5,8 @@
 #include <vector>
 
 #include "app.h"
+#include "jukebox.h"
+#include "visual.h"
 #include "log.h"
 #include "pictures.h"
 #include "plex.h"
@@ -416,6 +418,8 @@ ui::IconCode RailIcon(int entry, const std::vector<std::string> &names)
 		return ui::kIconSettings;
 	if (g_session.sections[entry - 1].type == "show")
 		return ui::kIconTv;
+	if (g_session.sections[entry - 1].type == "artist")
+		return ui::kIconMusicVideo;
 	return names[entry].find("Music") != std::string::npos ? ui::kIconMusicVideo : ui::kIconMovie;
 }
 
@@ -429,15 +433,63 @@ void Choose(int entry)
 		nav::Root(MakeSearch());
 	else if (entry == count - 1)
 		nav::Root(MakeSettings());
+	else if (g_session.sections[entry - 1].type == "artist")
+		nav::Root(MakeMusic(g_session.sections[entry - 1]));
 	else
 		nav::Root(MakeLibrary(g_session.sections[entry - 1]));
+}
+
+const int kRailPlaying = -1, kRailExit = -2;
+
+// The menu from top to bottom, as indexes into RailNames() or the two above. While there is music, Now Playing sits
+// under the last music library (or above Search if there is none). g_menu is a place in this list; g_current an index.
+std::vector<int> RailOrder()
+{
+	const int count = static_cast<int>(RailNames().size());
+	std::vector<int> order;
+	for (int i = 0; i < count; ++i)
+		order.push_back(i);
+	if (jukebox::Active()) {
+		int after = count - 3; // the last library
+		for (int i = 1; i <= count - 3; ++i)
+			if (g_session.sections[i - 1].type == "artist")
+				after = i;
+		order.insert(order.begin() + after + 1, kRailPlaying);
+	}
+	order.push_back(kRailExit);
+	return order;
+}
+
+int RailPlace(const std::vector<int> &order, int entry)
+{
+	for (size_t i = 0; i < order.size(); ++i)
+		if (order[i] == entry)
+			return static_cast<int>(i);
+	return 0;
+}
+
+void OpenNowPlaying()
+{
+	g_menu = -1;
+	if (!jukebox::Active() || g_views.back()->IsNowPlaying())
+		return;
+	for (size_t i = g_views.size(); i-- > 1;) // one Now Playing at most, on top
+		if (g_views[i]->IsNowPlaying())
+			g_views.erase(g_views.begin() + i);
+	nav::Push(MakeNowPlaying());
 }
 
 void UpdateViews(WORD pressed)
 {
 	const ViewPtr view = g_views.back(); // kept alive if it replaces itself
+	if ((pressed & XINPUT_GAMEPAD_START) && jukebox::Active()) {
+		OpenNowPlaying();
+		return;
+	}
 	if (g_menu >= 0) {
-		const int last = static_cast<int>(RailNames().size()); // the extra entry after the names: Exit to Dashboard
+		const std::vector<int> order = RailOrder();
+		const int last = static_cast<int>(order.size()) - 1;
+		g_menu = Clamp(g_menu, 0, last); // the music may have ended
 		const int before = g_menu;
 		if (pressed & XINPUT_GAMEPAD_DPAD_UP)
 			g_menu = Clamp(g_menu - 1, 0, last);
@@ -445,14 +497,16 @@ void UpdateViews(WORD pressed)
 			g_menu = Clamp(g_menu + 1, 0, last);
 		if (g_menu != before)
 			sfx::Play("btn_Focus");
-		if (pressed & (XINPUT_GAMEPAD_DPAD_RIGHT | XINPUT_GAMEPAD_B | XINPUT_GAMEPAD_X))
+		if (pressed & (XINPUT_GAMEPAD_DPAD_RIGHT | XINPUT_GAMEPAD_B | XINPUT_GAMEPAD_BACK))
 			g_menu = -1;
 		if (pressed & XINPUT_GAMEPAD_A) {
 			sfx::Play("btn_selectG");
-			const int entry = g_menu;
+			const int entry = order[g_menu];
 			g_menu = -1;
-			if (entry == last)
+			if (entry == kRailExit)
 				g_exit = true;
+			else if (entry == kRailPlaying)
+				OpenNowPlaying();
 			else
 				Choose(entry);
 		}
@@ -464,10 +518,10 @@ void UpdateViews(WORD pressed)
 		Choose(search);
 		return;
 	}
-	// X opens the side menu; so does Left at a screen's left edge. B is only ever Back or Close.
+	// Back opens the side menu; so does Left at a screen's left edge. B is only ever Back or Close.
 	if (view->HasRail() && !view->HasMenu() &&
-		((pressed & XINPUT_GAMEPAD_X) || ((pressed & XINPUT_GAMEPAD_DPAD_LEFT) && view->AtLeftEdge()))) {
-		g_menu = g_current;
+		((pressed & XINPUT_GAMEPAD_BACK) || ((pressed & XINPUT_GAMEPAD_DPAD_LEFT) && view->AtLeftEdge()))) {
+		g_menu = RailPlace(RailOrder(), g_current);
 		return;
 	}
 	const size_t depth = g_views.size();
@@ -491,6 +545,8 @@ void UpdateViews(WORD pressed)
 			sfx::Play("dash_snd_channeldown");
 		else
 			sfx::Play("dash_slot_roll_on");
+	} else if (view->OwnSounds()) {
+		return;
 	} else if ((pressed & XINPUT_GAMEPAD_A) && !view->Typing()) {
 		sfx::Play("snd_buttonselect");
 	} else if ((pressed & XINPUT_GAMEPAD_B) && menu && !view->HasMenu()) {
@@ -664,17 +720,19 @@ void DrawServers()
 void DrawRail()
 {
 	const std::vector<std::string> real = RailNames(); // RailIcon counts from the end of these, so it gets them as they are
-	std::vector<std::string> names = real;
-	const int exit_entry = static_cast<int>(real.size());
-	names.push_back("Exit to Dashboard");
-	const int count = static_cast<int>(names.size());
+	const std::vector<int> order = RailOrder();
+	const int count = static_cast<int>(order.size());
+	std::vector<std::string> names;
+	for (int i = 0; i < count; ++i)
+		names.push_back(order[i] == kRailExit ? "Exit to Dashboard" : order[i] == kRailPlaying ? "Now Playing" : real[order[i]]);
+	const int here_place = RailPlace(order, g_current);
 	const float t = EaseOut(g_rail_open);
 	static int shown = 0; // where the menu's highlight was, so it stays there while the menu closes
 	if (g_menu >= 0)
 		shown = g_menu;
 	else if (g_rail_open <= 0)
-		shown = g_current;
-	const int sel = shown;
+		shown = here_place;
+	const int sel = Clamp(shown, 0, count - 1);
 	const int top = 540 - count * 46;
 	// the open menu's entries are centred up and down, but stay below the logo
 	int first = (1080 - (count * 96 - 16)) / 2;
@@ -693,10 +751,10 @@ void DrawRail()
 		ui::Logo(ui::kLogoMark, 50, 24);
 		ui::Layer(1, 0, 0);
 	}
-	const int closed_y = top + g_current * 92, open_y = first + sel * 96;
-	if (t > 0 && sel != g_current) { // the place you are, behind the highlight
+	const int closed_y = top + here_place * 92, open_y = first + sel * 96;
+	if (t > 0 && sel != here_place) { // the place you are, behind the highlight
 		ui::Layer(t, 0, 0);
-		ui::Rect(24, first + g_current * 96, 412, 80, kSecContainer, 16);
+		ui::Rect(24, first + here_place * 96, 412, 80, kSecContainer, 16);
 		ui::Layer(1, 0, 0);
 	}
 	{
@@ -706,16 +764,17 @@ void DrawRail()
 			Mix(kSecContainer, kAccent, t), static_cast<int>(23 - 7 * t + 0.5f));
 	}
 	for (int i = 0; i < count; ++i) {
-		const bool focused = i == sel, here = i == g_current;
+		const bool focused = i == sel, here = i == here_place;
 		const D3DCOLOR closed_ink = here ? kOnSecContainer : kSoft;
 		const D3DCOLOR open_ink = focused ? kAccentInk : here ? kOnSecContainer : kSoft;
 		const D3DCOLOR ink = Mix(closed_ink, open_ink, t);
 		const int cx = static_cast<int>(72 + 4 * t + 0.5f);
 		const int cy = static_cast<int>((top + i * 92 + 31) + ((first + i * 96 + 40) - (top + i * 92 + 31)) * t + 0.5f);
-		ui::Icon(cx, cy, ink, i == exit_entry ? ui::kIconExit : RailIcon(i, real));
+		ui::Icon(cx, cy, ink, order[i] == kRailExit ? ui::kIconExit : order[i] == kRailPlaying ? ui::kIconAlbum
+			: RailIcon(order[i], real));
 		if (t < 1) { // the small label under the icon fades out as the full one slides in beside it
 			ui::Layer(1 - t, static_cast<int>(52 * t), 0);
-			std::string small = i == exit_entry ? "Exit" : names[i];
+			std::string small = order[i] == kRailExit ? "Exit" : order[i] == kRailPlaying ? "Playing" : names[i];
 			if (ui::Width(ui::kRegular24, small) > 136 && small.find(' ') != std::string::npos)
 				small = small.substr(0, small.find(' ')); // "Music Videos" is "Music" under its icon
 			const int w = ui::Width(ui::kRegular24, small);
@@ -764,6 +823,7 @@ void DrawViews(DWORD elapsed)
 		hints.push_back(choose);
 		hints.push_back(close);
 		DrawBar();
+		DrawMiniPlayer();
 		DrawHints(40, 1044, hints);
 		return;
 	}
@@ -772,6 +832,7 @@ void DrawViews(DWORD elapsed)
 		hints.push_back(choose);
 		hints.push_back(close);
 		DrawBar();
+		DrawMiniPlayer();
 		DrawHints(40, 1044, hints);
 		return;
 	}
@@ -782,13 +843,14 @@ void DrawViews(DWORD elapsed)
 	const Hint back = { 'B', "Back" };
 	if (!has_back && g_views.size() > 1) // the first screen has no B hint
 		hints.push_back(back);
-	const Hint menu = { 'X', "Menu" };
+	const Hint menu = { 'K', "Menu" };
 	if (view->HasRail() && !view->HasMenu())
 		hints.push_back(menu);
 	const Hint find = { 'Y', "Search" };
 	if (g_current != static_cast<int>(RailNames().size()) - 2)
 		hints.push_back(find);
 	DrawBar();
+	DrawMiniPlayer();
 	DrawHints(40, 1044, hints);
 }
 
@@ -833,17 +895,20 @@ void Pop()
 }
 void SwitchProfile()
 {
+	jukebox::Stop();
 	g_error.clear();
 	LoadProfiles();
 }
 void ChooseServer()
 {
+	jukebox::Stop();
 	g_server_id.clear();
 	pictures::Clear();
 	LoadServers();
 }
 void SignOut()
 {
+	jukebox::Stop();
 	g_account_token.clear();
 	g_profile_token.clear();
 	g_server_id.clear();
@@ -863,6 +928,8 @@ void Init(IDirect3DDevice9 *device)
 	for (int i = 0; i < 4; ++i)
 		g_apis[i].SetClientId(g_client_id);
 	pictures::Init(device, g_apis);
+	if (!visual::Init(device))
+		Log("app: the visualiser could not be set up");
 	g_session.apis = g_apis;
 	g_session.client_id = g_client_id;
 	if (g_account_token.empty())
@@ -926,7 +993,10 @@ void Update(WORD pressed, DWORD controller)
 			ReachServer(g_servers[g_choice]);
 		break;
 	case kHome:
+		jukebox::Update();
 		UpdateViews(pressed);
+		if (WantsNowPlaying())
+			OpenNowPlaying();
 		break;
 	default:
 		break;

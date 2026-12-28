@@ -140,7 +140,7 @@ public:
 			Chapter(-1);
 		if (pressed & kRightTrigger)
 			Chapter(1);
-		if (pressed & XINPUT_GAMEPAD_X) // X is the menu everywhere; subtitles are on Y and on their button
+		if (pressed & XINPUT_GAMEPAD_BACK) // Back is the menu everywhere; subtitles are on Y and on their button
 			Open(kMoreMenu);
 		if (pressed & XINPUT_GAMEPAD_Y)
 			Open(kSubtitleMenu);
@@ -273,7 +273,7 @@ public:
 		Round(kMore, 1780, 44, ui::kIconMore, "");
 		std::vector<Hint> hints;
 		const Hint select = { 'A', menu_ != kNoMenu || focus_ != kPlayPause ? "Select" : player::Paused() ? "Play" : "Pause" };
-		const Hint back = { 'B', "Back" }, menu = { 'X', "Menu" }, subtitles = { 'Y', "Subtitles" };
+		const Hint back = { 'B', "Back" }, menu = { 'K', "Menu" }, subtitles = { 'Y', "Subtitles" };
 		hints.push_back(select);
 		hints.push_back(back);
 		hints.push_back(menu);

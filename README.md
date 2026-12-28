@@ -4,6 +4,9 @@ Native Plex client for modded (RGH/JTAG) Xbox 360 consoles. Early days: it start
 
 Licence: GPL-3.0 or later (`LICENSE`). Third-party code is listed in `THIRD_PARTY.md`.
 
+- `docs/HANDOVER.md` - the original design and plan
+- `docs/DECISIONS.md` - what has been added or changed since
+- `mockup/index.html` - interactive UI mock-up (open in any browser)
 - `CHANGELOG.md` - version history
 - `.env` (not in git) - console address and logins
 

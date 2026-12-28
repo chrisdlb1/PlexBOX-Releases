@@ -35,13 +35,17 @@ const char kShaders[] =
 	"  float l = 1.164384 * (tex2D(image, uv).r - 16.0 / 255);\n"
 	"  float cb = tex2D(blue, uv).r - 128.0 / 255, cr = tex2D(red, uv).r - 128.0 / 255;\n"
 	"  return float4(l + 1.792741 * cr, l - 0.213249 * cb - 0.532909 * cr, l + 2.112402 * cb, 1); }\n"
+	"float4 ps_blur(float2 uv : TEXCOORD0) : COLOR0 { float3 sum = 0;\n"
+	"  for (int y = 0; y < 4; ++y) for (int x = 0; x < 4; ++x)\n"
+	"    sum += tex2D(image, uv + (float2(x, y) - 1.5) * 0.045).rgb;\n"
+	"  return float4(sum / 16 * colour.rgb, colour.a); }\n"
 	"float4 ps_flag(float2 local : TEXCOORD1) : COLOR0 {\n"
 	"  float d = ((shape.x - local.x) + (local.y + shape.y) - shape.w) * 0.7071;\n"
 	"  return float4(colour.rgb, colour.a * saturate(0.5 - box(local)) * saturate(0.5 - d)); }\n"
 	"float4 ps_glyph(float2 uv : TEXCOORD0) : COLOR0 { return float4(colour.rgb, colour.a * tex2D(image, uv).a); }\n";
 
-enum Shader { kBox, kRing, kGlow, kGradient, kImage, kGlyph, kSprite, kVideo, kFlag, kShaderCount };
-const char *const kShaderNames[kShaderCount] = { "ps_box", "ps_ring", "ps_glow", "ps_gradient", "ps_image", "ps_glyph", "ps_sprite", "ps_video", "ps_flag" };
+enum Shader { kBox, kRing, kGlow, kGradient, kImage, kGlyph, kSprite, kVideo, kFlag, kBlur, kShaderCount };
+const char *const kShaderNames[kShaderCount] = { "ps_box", "ps_ring", "ps_glow", "ps_gradient", "ps_image", "ps_glyph", "ps_sprite", "ps_video", "ps_flag", "ps_blur" };
 
 struct Vertex {
 	float x, y, u, v, lx, ly;
@@ -447,6 +451,18 @@ void Image(int x, int y, int w, int h, IDirect3DTexture9 *texture, int radius, D
 	g_device->SetTexture(0, texture);
 	Quad(kImage, x, y, w, h, 0, radius, 0, static_cast<float>(left) / tw, static_cast<float>(top) / th,
 		static_cast<float>(left + w) / tw, static_cast<float>(top + h) / th);
+	g_device->SetTexture(0, 0);
+}
+
+void Blurred(int x, int y, int w, int h, IDirect3DTexture9 *texture, D3DCOLOR tint)
+{
+	Constant(0, tint);
+	g_device->SetTexture(0, texture);
+	g_device->SetSamplerState(0, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
+	g_device->SetSamplerState(0, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
+	Quad(kBlur, x, y, w, h, 0, 0, 0, 0, 0, 1, 1);
+	g_device->SetSamplerState(0, D3DSAMP_MINFILTER, D3DTEXF_POINT);
+	g_device->SetSamplerState(0, D3DSAMP_MAGFILTER, D3DTEXF_POINT);
 	g_device->SetTexture(0, 0);
 }
 

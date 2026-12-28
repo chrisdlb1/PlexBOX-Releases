@@ -11,6 +11,7 @@
 
 #include "app.h"
 #include "h264.h"
+#include "jukebox.h"
 #include "player.h"
 #include "sfx.h"
 #include "log.h"
@@ -40,7 +41,7 @@ void ReadInjected(std::deque<WORD> &queue)
 		{ "left", XINPUT_GAMEPAD_DPAD_LEFT }, { "right", XINPUT_GAMEPAD_DPAD_RIGHT }, { "a", XINPUT_GAMEPAD_A },
 		{ "b", XINPUT_GAMEPAD_B }, { "x", XINPUT_GAMEPAD_X }, { "y", XINPUT_GAMEPAD_Y },
 		{ "lb", XINPUT_GAMEPAD_LEFT_SHOULDER }, { "rb", XINPUT_GAMEPAD_RIGHT_SHOULDER },
-		{ "lt", kLeftTrigger }, { "rt", kRightTrigger }, { "holda", kLeftTrigger | kRightTrigger } }; // holda: A, held for a moment
+		{ "back", XINPUT_GAMEPAD_BACK }, { "start", XINPUT_GAMEPAD_START }, { "lt", kLeftTrigger }, { "rt", kRightTrigger }, { "holda", kLeftTrigger | kRightTrigger } }; // holda: A, held for a moment
 	FILE *file = 0;
 	if (fopen_s(&file, DataPath("input").c_str(), "r") != 0 || !file)
 		return;
@@ -221,6 +222,7 @@ void __cdecl main()
 		++g_frames;
 	}
 
+	jukebox::Stop();
 	player::Stop(); // the decoder must be closed before the app goes
 	Log("app: done");
 	LogClose();

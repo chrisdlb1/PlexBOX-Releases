@@ -1,5 +1,6 @@
 // HTTP and HTTPS. Server certificates are always verified, against cacert.pem beside the app.
 #pragma once
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -24,6 +25,12 @@ public:
 	// method "GET" or "POST"; url http:// or https://; headers are whole "Name: value" lines; body may be empty.
 	Response Request(const char *method, const std::string &url, const std::vector<std::string> &headers,
 		const std::string &body = std::string());
+
+	// A GET whose body is handed over as it arrives, for long files. The sink returns false to stop. True when the
+	// whole body arrived. Uses its own connection, closed afterwards.
+	typedef std::function<bool(const char *data, size_t size)> Sink;
+	bool Download(const std::string &url, const std::vector<std::string> &headers, const Sink &sink, int &status,
+		std::string &error);
 
 private:
 	struct State;

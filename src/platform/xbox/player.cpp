@@ -8,6 +8,7 @@
 
 #include "audio.h"
 #include "h264.h"
+#include "jukebox.h"
 #include "log.h"
 #include "net.h"
 #include "player.h"
@@ -922,6 +923,7 @@ void DropBuffer()
 
 void Start(const Request &request)
 {
+	jukebox::Stop(); // a film takes over from the music
 	Halt();
 	// A jump inside the same video, quality and captions reads through the buffer already filling; anything else
 	// starts a new one.
