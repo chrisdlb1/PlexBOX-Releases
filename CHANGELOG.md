@@ -1,5 +1,9 @@
 # Version history
 
+## 0.9.1 - 2026-12-30
+- A new install (for example from Open Bay) now starts. The 0.9.0 download was missing the text fonts, so the app closed straight away.
+- On its first launch the app now makes its text from the Segoe font already on your console. This takes a few seconds, once.
+
 ## 0.9.0 - 2026-12-28
 - Music: your music libraries are in the side menu, with Recently Played, Recently Added, playlists, and pages for Artists, Albums, Playlists and Songs.
 - Music keeps playing while you browse, with a small player along the bottom. START opens Now Playing from anywhere.

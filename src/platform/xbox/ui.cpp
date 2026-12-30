@@ -4,8 +4,10 @@
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
+#include <algorithm>
 #include <vector>
 
+#include "font.h"
 #include "log.h"
 #include "ui.h"
 
@@ -140,10 +142,10 @@ void LoadPad()
 
 bool LoadFace(Face &face, const char *name)
 {
-	char path[64];
-	sprintf_s(path, "game:\\fonts\\%s.fnt", name);
+	const std::string beside = std::string("game:\\fonts\\") + name + ".fnt"; // shipped, or made here before
+	const std::string made = DataPath("fonts\\") + name + ".fnt";              // where a read-only install keeps them
 	FILE *file = 0;
-	if (fopen_s(&file, path, "rb") != 0 || !file)
+	if ((fopen_s(&file, beside.c_str(), "rb") != 0 || !file) && (fopen_s(&file, made.c_str(), "rb") != 0 || !file))
 		return false;
 	// The file is big-endian, as the console is.
 	char magic[4];
@@ -170,6 +172,60 @@ bool LoadFace(Face &face, const char *name)
 	face.texture->UnlockRect(0);
 	face.sheet.swap(sheet);
 	return true;
+}
+
+void AddRange(std::vector<unsigned> &codes, unsigned from, unsigned to)
+{
+	for (unsigned c = from; c <= to; ++c)
+		codes.push_back(c);
+}
+
+// First launch: the download has no text sheets, because the font is Microsoft's. They are drawn from the console's
+// own copy and saved, with the same characters tools/make_fonts.ps1 puts in them.
+void MakeFaces(const D3DPRESENT_PARAMETERS &present, const char *const *names)
+{
+	static const int sizes[] = { 24, 28, 30, 36, 48, 64, 96, 150 };
+	static const int thicken[] = { 1, 1, 2, 3, 4, 5, 10, 16 }; // to Segoe UI's stroke widths
+	font::Face faces[8];
+	for (int f = 0; f < 8; ++f) {
+		faces[f].px = sizes[f];
+		faces[f].thicken = thicken[f];
+		std::vector<unsigned> &codes = faces[f].codes;
+		if (sizes[f] >= 96) { // the large sizes only show codes and initials
+			codes.push_back(' ');
+			AddRange(codes, '0', '9');
+			AddRange(codes, 'A', 'Z');
+			continue;
+		}
+		AddRange(codes, 32, 126);
+		AddRange(codes, 160, 383);
+		if (f == ui::kSemi48) { // subtitles: Greek and Cyrillic too
+			AddRange(codes, 0x370, 0x3FF);
+			AddRange(codes, 0x400, 0x45F);
+		}
+		static const unsigned more[] = { 0x2013, 0x2014, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2026, 0x25CF };
+		codes.insert(codes.end(), more, more + 9);
+		if (f == ui::kSemi48)
+			AddRange(codes, 0x266A, 0x266B);
+		std::sort(codes.begin(), codes.end()); // Find searches them by halving
+	}
+	const DWORD began = GetTickCount();
+	std::vector<unsigned char> sheets[8];
+	if (!font::Bake(g_device, present, faces, 8, sheets))
+		return;
+	CreateDirectoryA(DataPath("fonts").c_str(), 0);
+	for (int f = 0; f < 8; ++f) {
+		const std::string path = DataPath("fonts\\") + names[f] + ".fnt", part = path + ".part";
+		FILE *file = 0;
+		if (fopen_s(&file, part.c_str(), "wb") != 0 || !file) {
+			Log("ui: cannot write %s", part.c_str());
+			return;
+		}
+		const bool whole = fwrite(&sheets[f][0], 1, sheets[f].size(), file) == sheets[f].size();
+		if (fclose(file) == 0 && whole) // a launch cut short must not leave half a sheet
+			MoveFileA(part.c_str(), path.c_str());
+	}
+	Log("ui: text sheets made in %u ms", static_cast<unsigned>(GetTickCount() - began));
 }
 
 const Glyph &Find(const Face &face, unsigned code)
@@ -308,7 +364,7 @@ void Compose(const std::string &text)
 
 namespace ui {
 
-bool Init(IDirect3DDevice9 *device)
+bool Init(IDirect3DDevice9 *device, const D3DPRESENT_PARAMETERS &present)
 {
 	g_device = device;
 	const D3DVERTEXELEMENT9 elements[] = {
@@ -334,6 +390,10 @@ bool Init(IDirect3DDevice9 *device)
 		"icons40" };
 	for (int i = 0; i < kFontCount; ++i) {
 		if (!LoadFace(g_faces[i], names[i])) {
+			if (i == 0) // none yet
+				MakeFaces(present, names);
+			if (LoadFace(g_faces[i], names[i]))
+				continue;
 			Log("ui: font %s missing or unreadable", names[i]);
 			return false;
 		}

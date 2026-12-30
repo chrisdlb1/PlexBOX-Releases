@@ -139,7 +139,7 @@ void __cdecl main()
 
 	IDirect3DDevice9 *device = 0;
 	if (!d3d || FAILED(d3d->CreateDevice(0, D3DDEVTYPE_HAL, 0, D3DCREATE_HARDWARE_VERTEXPROCESSING | h264::DeviceFlags(),
-			&present, &device)) || !ui::Init(device)) {
+			&present, &device)) || !ui::Init(device, present)) {
 		Log("app: graphics setup failed");
 		LogClose();
 		return;

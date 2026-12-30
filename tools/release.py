@@ -4,8 +4,8 @@
     python tools/release.py <version> <source folder>    build/release/PlexBOX-<version>.zip and a copy of the source
 
 The zip is what the Xbox 360 Dashboard updates an existing install from: the program, the root certificates, our logo
-and the icon sheet (Material Icons). No text font sheets (rendered from Microsoft's Segoe UI), sounds or button
-pictures. The source copy is everything the program is built from, without this project's notes and mock-ups.
+and the icon sheet (Material Icons). No text font sheets, sounds or button pictures: the
+program draws its text sheets on first launch from the console's own SegoeXbox-Light. The source copy is everything the program is built from, without this project's notes and mock-ups.
 Build first (tools/build.ps1).
 """
 import pathlib, re, shutil, subprocess, sys, zipfile

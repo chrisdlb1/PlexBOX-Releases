@@ -16,7 +16,7 @@ enum IconCode {
 	kIconShuffle = 0xE043, kIconRepeat = 0xE040, kIconQueue = 0xE03D, kIconVisual = 0xE1B8, kIconAlbum = 0xE019
 };
 
-bool Init(IDirect3DDevice9 *device);
+bool Init(IDirect3DDevice9 *device, const D3DPRESENT_PARAMETERS &present);
 void Begin(); // at the start of every frame: sets the states drawing needs
 // Nothing is drawn above y until Unclip: for lists that scroll under a header.
 // Everything drawn after this is faded to `alpha` and moved by (dx, dy), until Layer(1, 0, 0). Video is not affected.
