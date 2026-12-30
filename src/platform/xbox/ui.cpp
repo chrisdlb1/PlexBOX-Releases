@@ -72,6 +72,7 @@ std::vector<Vertex> g_run;
 float g_alpha = 1.0f;
 int g_dx, g_dy;
 IDirect3DTexture9 *g_ring; // the system's loading ring, or 0
+IDirect3DTexture9 *g_cap[2]; // the BACK and START pictures, or 0
 IDirect3DTexture9 *g_pad[4]; // the A, B, X and Y button pictures, or 0
 IDirect3DTexture9 *g_logo[3]; // the X mark, the side bar's wordmark and the sign-in screens' larger one, or 0
 
@@ -218,9 +219,49 @@ IDirect3DTexture9 *MakeButton(char letter, D3DCOLOR colour)
 	return texture;
 }
 
+// The BACK and START hints, shaped like the console's own: a white pill, 43x36, with a dark triangle pointing left or
+// right.
+IDirect3DTexture9 *MakeCap(bool left)
+{
+	const int wide = 43, tall = 36, across = 8;
+	IDirect3DTexture9 *texture = 0;
+	if (FAILED(g_device->CreateTexture(wide, tall, 1, 0, D3DFMT_LIN_A8R8G8B8, D3DPOOL_DEFAULT, &texture, 0)))
+		return 0;
+	D3DLOCKED_RECT locked;
+	texture->LockRect(0, &locked, 0, 0);
+	for (int y = 0; y < tall; ++y) {
+		DWORD *row = reinterpret_cast<DWORD *>(static_cast<unsigned char *>(locked.pBits) + y * locked.Pitch);
+		for (int x = 0; x < wide; ++x) {
+			int inside = 0, dark = 0;
+			for (int j = 0; j < across; ++j)
+				for (int i = 0; i < across; ++i) {
+					const float px = x + (i + 0.5f) / across - wide / 2.0f, py = y + (j + 0.5f) / across - tall / 2.0f;
+					const float side = (wide - tall) / 2.0f; // half of the straight part between the round ends
+					const float dx = fabsf(px) > side ? fabsf(px) - side : 0;
+					if (dx * dx + py * py > tall * tall / 4.0f)
+						continue;
+					++inside;
+					const float along = (left ? px : -px) + 10.8f; // from the triangle's tip
+					if (along >= 0 && along <= 18 && fabsf(py) <= along * 10.35f / 18)
+						++dark;
+				}
+			DWORD pixel = (inside * 255 / (across * across)) << 24;
+			for (int at = 0; at <= 16; at += 8) {
+				const int white = 0xF5, ink = (0x17191F >> at) & 255;
+				pixel |= (inside ? (dark * ink + (inside - dark) * white + inside / 2) / inside : white) << at;
+			}
+			row[x] = pixel;
+		}
+	}
+	texture->UnlockRect(0);
+	return texture;
+}
+
 // The A, B, X and Y hints: pictures beside the program if it has them, else our own.
 void LoadPad()
 {
+	g_cap[0] = MakeCap(true);
+	g_cap[1] = MakeCap(false);
 	const char letters[4] = { 'a', 'b', 'x', 'y' };
 	const D3DCOLOR colours[4] = { 0xFF6CB733, 0xFFB73333, 0xFF2369A0, 0xFFE8A602 }; // sampled from Legend_A/B/X/Y
 	for (int i = 0; i < 4; ++i) {
@@ -538,6 +579,14 @@ bool Logo(LogoKind kind, int x, int y)
 	Quad(kSprite, x, y, static_cast<int>(size.Width), static_cast<int>(size.Height), 0, 0, 0, 0, 0, 1, 1);
 	g_device->SetTexture(0, 0);
 	return true;
+}
+
+void Cap(bool back, int x, int cy)
+{
+	Constant(0, 0xFFFFFFFF);
+	g_device->SetTexture(0, g_cap[back ? 0 : 1]);
+	Quad(kSprite, x, cy - 18, 43, 36, 0, 0, 0, 0, 0, 1, 1);
+	g_device->SetTexture(0, 0);
 }
 
 bool PadButton(char button, int cx, int cy)

@@ -1,5 +1,9 @@
 # Version history
 
+## 0.9.5 - 2026-12-31
+- On the sign-in screen, B now exits to the Dashboard.
+- The BACK and START hints are now pictures of the buttons, like the console's own.
+
 ## 0.9.4 - 2026-12-31
 - The program file now carries the PlexBOX name and logo, so dashboards can show them as its icon.
 

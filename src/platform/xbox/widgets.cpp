@@ -43,9 +43,14 @@ void Focus(int x, int y, int w, int h, int radius, const std::string &id)
 void DrawHints(int x, int y, const std::vector<Hint> &hints)
 {
 	for (size_t i = 0; i < hints.size(); ++i) {
-		// Buttons without a picture of their own: grey key caps with their names.
-		const char *const caps = hints[i].button == 'K' ? "BACK" : hints[i].button == 'S' ? "START"
-			: hints[i].button == 'L' ? "LB RB" : hints[i].button == 'T' ? "LT RT" : 0;
+		if (hints[i].button == 'K' || hints[i].button == 'S') { // BACK and START
+			ui::Cap(hints[i].button == 'K', x, y);
+			x += 55;
+			x += ui::Text(ui::kRegular24, x, y - ui::CapMiddle(ui::kRegular24), kSoft, hints[i].label) + 34;
+			continue;
+		}
+		// The bumpers and triggers: grey key caps with their names.
+		const char *const caps = hints[i].button == 'L' ? "LB RB" : hints[i].button == 'T' ? "LT RT" : 0;
 		if (caps) {
 			const std::string names(caps);
 			for (size_t at = 0; at < names.size();) {

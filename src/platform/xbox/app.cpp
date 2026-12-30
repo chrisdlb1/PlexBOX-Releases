@@ -861,6 +861,10 @@ void DrawAuthHints()
 	const Hint select = { 'A', "Select" }, back = { 'B', "Back" }, erase = { 'X', "Delete" };
 	if (g_screen == kWelcome || g_screen == kProfiles || g_screen == kPin || g_screen == kServers)
 		hints.push_back(select);
+	if (g_screen == kWelcome) {
+		const Hint leave = { 'B', "Exit to Dashboard" };
+		hints.push_back(leave);
+	}
 	if (g_screen == kLink || g_screen == kPin)
 		hints.push_back(back);
 	if (g_screen == kPin)
@@ -951,7 +955,9 @@ void Update(WORD pressed, DWORD controller)
 	case kWelcome:
 		if (pressed & (XINPUT_GAMEPAD_DPAD_UP | XINPUT_GAMEPAD_DPAD_DOWN))
 			g_choice = (pressed & XINPUT_GAMEPAD_DPAD_DOWN) ? 1 : 0;
-		if (pressed & XINPUT_GAMEPAD_A) {
+		if (pressed & XINPUT_GAMEPAD_B)
+			g_exit = true;
+		else if (pressed & XINPUT_GAMEPAD_A) {
 			g_error.clear();
 			if (g_choice == 0)
 				NewCode();
