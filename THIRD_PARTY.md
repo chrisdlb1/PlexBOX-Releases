@@ -8,8 +8,7 @@
 | [minimp3](https://github.com/lieff/minimp3) | third_party/minimp3 (submodule) | CC0-1.0 |
 | [Material Icons](https://github.com/google/material-design-icons) rendered to an icon sheet | assets/fonts/icons40.fnt | Apache-2.0 |
 | [cJSON 1.7.18](https://github.com/DaveGamble/cJSON) | third_party/cjson (submodule) | MIT |
-| Segoe UI (Microsoft), rendered from the PC's own fonts to font sheets | assets/fonts | Microsoft font licence: for the maintainer's own console only, not for redistribution. Inter (SIL OFL 1.1, assets/fonts/Inter-LICENSE.txt) can be restored with `make_fonts.ps1 -Family Inter` |
-| SegoeXbox-Light (Microsoft), read on the console from its own flash on first launch | made on the console, never shipped | Stays on the console it came from |
+| [Google Sans](https://github.com/googlefonts/googlesans), rendered to font sheets | assets/fonts | SIL OFL 1.1 (assets/fonts/GoogleSans-OFL.txt) |
 | [Mbed TLS 2.16.12](https://github.com/Mbed-TLS/mbedtls) | third_party/mbedtls (submodule) | Apache-2.0 |
 | [FAAD2 2.8.8](https://github.com/knik0/faad2), AAC sound | third_party/faad2 (submodule) | GPL-2.0-or-later |
 | [a52dec (liba52)](https://git.adelielinux.org/community/a52dec), AC-3 sound | third_party/a52dec (submodule) | GPL-2.0-or-later |

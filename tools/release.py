@@ -3,23 +3,25 @@
 
     python tools/release.py <version> <source folder>    build/release/PlexBOX-<version>.zip and a copy of the source
 
-The zip is what the Xbox 360 Dashboard updates an existing install from: the program, the root certificates, our logo
-and the icon sheet (Material Icons). No text font sheets, sounds or button pictures: the
-program draws its text sheets on first launch from the console's own SegoeXbox-Light. The source copy is everything the program is built from, without this project's notes and mock-ups.
+The zip is what Open Bay installs from, and what the Xbox 360 Dashboard updates an existing install from, so it must
+start in an empty folder: the program, the root certificates, our logo, the icon sheet (Material Icons) and the text
+sheets (Google Sans). No sounds or button pictures: those are Microsoft's. The source copy is everything the program is built from, without this project's notes and mock-ups.
 Build first (tools/build.ps1).
 """
 import pathlib, re, shutil, subprocess, sys, zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SOURCE = ["src", "third_party", "tools", "assets/cacert.pem", "assets/logo", "assets/fonts/icons40.fnt",
-          "assets/fonts/Inter-LICENSE.txt", "LICENSE", "README.md", "THIRD_PARTY.md", "CHANGELOG.md"]
-PACKAGE = ["cacert.pem", "logo/mark.png", "logo/wordmark.png", "logo/wordmark_large.png", "fonts/icons40.fnt"]
+SOURCE = ["src", "third_party", "tools", "assets/cacert.pem", "assets/logo", "assets/fonts",
+          "LICENSE", "README.md", "THIRD_PARTY.md", "CHANGELOG.md"]
+PACKAGE = ["cacert.pem", "logo/mark.png", "logo/wordmark.png", "logo/wordmark_large.png", "fonts/icons40.fnt",
+           "fonts/GoogleSans-OFL.txt"] + [f"fonts/{name}.fnt" for name in
+           "regular24 regular28 semi30 semi36 semi48 semi64 bold96 bold150".split()]
 SKIP = {".git", "__pycache__", "vectors", "god_header_template.bin"}  # vectors: minimp3's test sounds
 NOTE = """
 ## This copy
 
-The source of the released program. The project's notes and mock-ups, and everything made from Microsoft's fonts,
-sounds and artwork, are not in it: make the text font sheets with `tools/make_fonts.ps1`.
+The source of the released program. The project's notes and mock-ups, and everything made from Microsoft's sounds
+and artwork, are not in it.
 """
 
 

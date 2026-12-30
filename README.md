@@ -12,5 +12,5 @@ Licence: GPL-3.0 or later (`LICENSE`). Third-party code is listed in `THIRD_PART
 
 ## This copy
 
-The source of the released program. The project's notes and mock-ups, and everything made from Microsoft's fonts,
-sounds and artwork, are not in it: make the text font sheets with `tools/make_fonts.ps1`.
+The source of the released program. The project's notes and mock-ups, and everything made from Microsoft's sounds
+and artwork, are not in it.

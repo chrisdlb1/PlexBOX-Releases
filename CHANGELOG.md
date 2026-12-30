@@ -1,5 +1,8 @@
 # Version history
 
+## 0.9.2 - 2026-12-30
+- All text is now in Google Sans, with real bold weights. The thickened bold text of 0.9.1 is gone, and there is no wait on the first launch.
+
 ## 0.9.1 - 2026-12-30
 - A new install (for example from Open Bay) now starts. The 0.9.0 download was missing the text fonts, so the app closed straight away.
 - On its first launch the app now makes its text from the Segoe font already on your console. This takes a few seconds, once.

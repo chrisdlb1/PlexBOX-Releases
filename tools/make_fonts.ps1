@@ -1,6 +1,7 @@
-# Renders the app's fonts from Inter (SIL Open Font License) into assets\fonts\*.fnt, one file per size, hinted for
-# whole pixels. Usage: make_fonts.ps1 -Ttf <folder with Inter-Regular/SemiBold/Bold.ttf>
-param([Parameter(Mandatory)][string]$Ttf, [string]$Only, [string]$Family = "Segoe") # Family: Segoe (from C:\Windows\Fonts) or Inter (from -Ttf) # -Only semi48: just that sheet
+# Renders the app's fonts from Google Sans (SIL Open Font License) into assets\fonts\*.fnt, one file per size, hinted
+# for whole pixels. Usage: make_fonts.ps1 -Ttf <folder with GoogleSans-Regular/SemiBold/Bold.ttf, from Google Fonts,
+# and MaterialIcons-Regular.ttf>
+param([Parameter(Mandatory)][string]$Ttf, [string]$Only, [string]$Family = "GoogleSans") # -Family: the files' name before the weight # -Only semi48: just that sheet
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.Drawing
 Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'
@@ -26,6 +27,13 @@ public static class FontSheet {
     g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
     var raw = new byte[cell * cell * 4];
     var ordered = chars.ToCharArray(); Array.Sort(ordered);   // the app searches them by halving
+    // Capitals start where Segoe UI's did (0.379 of the size), which the screens are laid out around.
+    int shift = 0;
+    g.Clear(Color.Black);
+    g.DrawString("H", font, Brushes.White, pad, pad, format);
+    for (int j = 0; j < cell && shift == 0; j++)
+      for (int i = 0; i < cell; i++)
+        if (bmp.GetPixel(i, j).G > 127) { shift = (int)Math.Round(px * 0.379) - (j - pad); break; }
     foreach (char c in ordered) {
       g.Clear(Color.Black);
       g.DrawString(c.ToString(), font, Brushes.White, pad, pad, format);
@@ -39,7 +47,7 @@ public static class FontSheet {
       if (x + w + 1 > sheetW) { x = 0; y += rowH + 1; rowH = 0; }
       for (int j = 0; j < h; j++) for (int i = 0; i < w; i++)
         sheet[(y + j) * sheetW + x + i] = raw[((y0 + j) * cell + x0 + i) * 4 + 1];
-      glyphs.Add(new int[] { c, x, y, w, h, w == 0 ? 0 : x0 - pad, h == 0 ? 0 : y0 - pad, advance });
+      glyphs.Add(new int[] { c, x, y, w, h, w == 0 ? 0 : x0 - pad, h == 0 ? 0 : y0 - pad + shift, advance });
       x += w + 1; rowH = Math.Max(rowH, h);
     }
     int sheetH = (y + rowH + 31) / 32 * 32;
@@ -62,8 +70,7 @@ foreach ($f in @(@("regular24", "Regular", 24), @("regular28", "Regular", 28), @
     if ($Only -and $f[0] -ne $Only) { continue }
     $set = if ($f[2] -ge 96) { $big } else { $chars }   # the large sizes only show codes and initials
     if ($f[0] -eq "semi48") { $set += -join ((0x370..0x3FF) + (0x400..0x45F) + @(0x266A, 0x266B) | ForEach-Object { [char]$_ }) } # subtitles
-    $file = if ($Family -eq "Inter") { Join-Path $Ttf "Inter-$($f[1]).ttf" }
-        else { Join-Path "$env:WINDIR\Fonts" @{ Regular = "segoeui.ttf"; SemiBold = "seguisb.ttf"; Bold = "segoeuib.ttf" }[$f[1]] }
+    $file = Join-Path $Ttf "$Family-$($f[1]).ttf"
     [FontSheet]::Make($file, $f[2], $set, "$out\$($f[0]).fnt")
 }
 # Google's Material Icons (Apache-2.0): home, movie, tv, music_video, search, settings, play_arrow, replay,
