@@ -1,5 +1,8 @@
 # Version history
 
+## 0.9.4 - 2026-12-31
+- The program file now carries the PlexBOX name and logo, so dashboards can show them as its icon.
+
 ## 0.9.3 - 2026-12-31
 - New A, B, X and Y button hints in the colours of the console's own, with the letter centred and a small shadow.
 - The words beside the button hints now sit level with the middle of the buttons.

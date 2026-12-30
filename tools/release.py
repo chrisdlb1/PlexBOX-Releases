@@ -11,7 +11,7 @@ Build first (tools/build.ps1).
 import pathlib, re, shutil, subprocess, sys, zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SOURCE = ["src", "third_party", "tools", "assets/cacert.pem", "assets/logo", "assets/fonts",
+SOURCE = ["src", "third_party", "tools", "assets/cacert.pem", "assets/logo", "assets/icon.png", "assets/fonts",
           "LICENSE", "README.md", "THIRD_PARTY.md", "CHANGELOG.md"]
 PACKAGE = ["cacert.pem", "logo/mark.png", "logo/wordmark.png", "logo/wordmark_large.png", "fonts/icons40.fnt",
            "fonts/GoogleSans-OFL.txt"] + [f"fonts/{name}.fnt" for name in

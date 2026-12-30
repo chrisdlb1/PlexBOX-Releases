@@ -1,7 +1,7 @@
 # Builds build\PlexBOX.xex with the Xbox 360 XDK's own compiler. No Visual Studio needed.
 # The XDK is found in $env:PLEXBOX_XDK, else %USERPROFILE%\xdk21256. Its files are never copied into the repo.
 $ErrorActionPreference = "Stop"
-$version = "0.9.3"
+$version = "0.9.4"
 $repo = Split-Path -Parent $PSScriptRoot
 $xdk = if ($env:PLEXBOX_XDK) { $env:PLEXBOX_XDK } else { Join-Path $env:USERPROFILE "xdk21256" }
 $bin = Join-Path $xdk "bin\win32"
@@ -52,7 +52,11 @@ if ($LASTEXITCODE) { throw "compile failed" }
     "/I$xdk\TechPreview\Jul12Compiler\include\xbox" "/Fo$out\cJSON.obj" "$json\cJSON.c"
 if ($LASTEXITCODE) { throw "cJSON compile failed" }
 
-& "$bin\link.exe" /nologo "/OUT:$out\PlexBOX.exe" "/LIBPATH:$xdk\lib\xbox" `
+# the name and icon dashboards read from the XEX itself
+& python "$repo\tools\make_spa.py" "$out\title.xdbf" $version
+if ($LASTEXITCODE) { throw "title info failed" }
+
+& "$bin\link.exe" /nologo "/OUT:$out\PlexBOX.exe" "/XEXSECTION:504C4258=$out\title.xdbf" "/LIBPATH:$xdk\lib\xbox" `
     ($sources | ForEach-Object { "$out\$($_.BaseName).obj" }) "$out\cJSON.obj" `
     xapilib.lib libcmt.lib xboxkrnl.lib d3d9.lib d3dx9.lib xgraphics.lib xnet.lib `
     "$out\mbedtls.lib" "$out\codecs.lib" xav.lib xauth.lib xhttp.lib xaudio2.lib x3daudio.lib xmcore.lib
