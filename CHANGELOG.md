@@ -1,5 +1,9 @@
 # Version history
 
+## 0.9.3 - 2026-12-31
+- New A, B, X and Y button hints in the colours of the console's own, with the letter centred and a small shadow.
+- The words beside the button hints now sit level with the middle of the buttons.
+
 ## 0.9.2 - 2026-12-30
 - All text is now in Google Sans, with real bold weights. The thickened bold text of 0.9.1 is gone, and there is no wait on the first launch.
 

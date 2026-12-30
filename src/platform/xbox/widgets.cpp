@@ -55,23 +55,23 @@ void DrawHints(int x, int y, const std::vector<Hint> &hints)
 				const std::string name = names.substr(at, end - at);
 				const int w = ui::Width(ui::kRegular24, name) + 20;
 				ui::Rect(x, y - 17, w, 34, 0xFF4A4D57, 10);
-				ui::Text(ui::kRegular24, x + 10, y - ui::LineHeight(ui::kRegular24) / 2, 0xFFFFFFFF, name);
+				ui::Text(ui::kRegular24, x + 10, y - ui::CapMiddle(ui::kRegular24), 0xFFFFFFFF, name);
 				x += w + 8;
 				at = end + 1;
 			}
 			x += 4;
-			x += ui::Text(ui::kRegular24, x, y - ui::LineHeight(ui::kRegular24) / 2, kSoft, hints[i].label) + 34;
+			x += ui::Text(ui::kRegular24, x, y - ui::CapMiddle(ui::kRegular24), kSoft, hints[i].label) + 34;
 			continue;
 		}
-		const D3DCOLOR colour = hints[i].button == 'A' ? 0xFF2E9E44 : hints[i].button == 'B' ? 0xFFD03A34
-			: hints[i].button == 'X' ? 0xFF2D6FD2 : 0xFFD99A12;
+		const D3DCOLOR colour = hints[i].button == 'A' ? 0xFF6CB733 : hints[i].button == 'B' ? 0xFFB73333
+			: hints[i].button == 'X' ? 0xFF2369A0 : 0xFFE8A602;
 		if (!ui::PadButton(hints[i].button, x + 20, y)) {
 			ui::Rect(x, y - 20, 40, 40, colour, 20);
 			const std::string letter(1, hints[i].button);
 			Centred(ui::kSemi30, y - ui::LineHeight(ui::kSemi30) / 2, 0xFFFFFFFF, letter, x + 20);
 		}
 		x += 52;
-		x += ui::Text(ui::kRegular24, x, y - ui::LineHeight(ui::kRegular24) / 2, kSoft, hints[i].label) + 34;
+		x += ui::Text(ui::kRegular24, x, y - ui::CapMiddle(ui::kRegular24), kSoft, hints[i].label) + 34;
 	}
 }
 

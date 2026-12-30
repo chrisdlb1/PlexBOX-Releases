@@ -128,16 +128,6 @@ IDirect3DTexture9 *LoadPicture(const char *path)
 	return texture;
 }
 
-void LoadPad()
-{
-	const char letters[4] = { 'a', 'b', 'x', 'y' };
-	for (int i = 0; i < 4; ++i) {
-		char path[64];
-		sprintf_s(path, "game:\\buttons\\%c.png", letters[i]);
-		g_pad[i] = LoadPicture(path);
-	}
-}
-
 bool LoadFace(Face &face, const char *name)
 {
 	char path[64];
@@ -170,6 +160,76 @@ bool LoadFace(Face &face, const char *name)
 	face.texture->UnlockRect(0);
 	face.sheet.swap(sheet);
 	return true;
+}
+
+const Glyph &Find(const Face &face, unsigned code);
+
+// How much of the glyph's ink is at (x, y), in its own pixels from its top left corner.
+float Ink(const Face &face, const Glyph &g, float x, float y)
+{
+	if (x < 0 || y < 0 || x >= g.w || y >= g.h)
+		return 0;
+	return face.sheet[(g.y + static_cast<int>(y)) * face.sheet_w + g.x + static_cast<int>(x)] / 255.0f;
+}
+
+// A button hint of our own, 40x40: the circle and the letter in the colours of the console's own hints, the letter's
+// ink box exactly in the middle, and a hard 1 px shadow above and to the left in a darker shade of the circle.
+IDirect3DTexture9 *MakeButton(char letter, D3DCOLOR colour)
+{
+	const int size = 40, across = 8; // samples across a pixel
+	const float tall = 20.0f;        // the letter's height
+	const Face &face = g_faces[ui::kBold150];
+	const Glyph &g = Find(face, letter);
+	IDirect3DTexture9 *texture = 0;
+	if (!g.h || FAILED(g_device->CreateTexture(size, size, 1, 0, D3DFMT_LIN_A8R8G8B8, D3DPOOL_DEFAULT, &texture, 0)))
+		return 0;
+	const float scale = tall / g.h, left = (size - g.w * scale) / 2, top = (size - tall) / 2;
+	const float base[3] = { static_cast<float>((colour >> 16) & 255), static_cast<float>((colour >> 8) & 255),
+		static_cast<float>(colour & 255) };
+	D3DLOCKED_RECT locked;
+	texture->LockRect(0, &locked, 0, 0);
+	for (int y = 0; y < size; ++y) {
+		DWORD *row = reinterpret_cast<DWORD *>(static_cast<unsigned char *>(locked.pBits) + y * locked.Pitch);
+		for (int x = 0; x < size; ++x) {
+			float sum[3] = { 0, 0, 0 };
+			int inside = 0;
+			for (int j = 0; j < across; ++j)
+				for (int i = 0; i < across; ++i) {
+					const float px = x + (i + 0.5f) / across, py = y + (j + 0.5f) / across;
+					const float dx = px - size / 2, dy = py - size / 2;
+					if (dx * dx + dy * dy > size * size / 4)
+						continue;
+					++inside;
+					const float white = Ink(face, g, (px - left) / scale, (py - top) / scale);
+					const float shade = Ink(face, g, (px + 1 - left) / scale, (py + 1 - top) / scale);
+					for (int c = 0; c < 3; ++c) {
+						const float under = base[c] * (1 - 0.45f * shade);
+						sum[c] += under + (245 - under) * white;
+					}
+				}
+			// clear pixels keep the circle's colour, so that filtering leaves no dark fringe
+			DWORD pixel = (inside * 255 / (across * across)) << 24;
+			for (int c = 0; c < 3; ++c)
+				pixel |= static_cast<DWORD>((inside ? sum[c] / inside : base[c]) + 0.5f) << (16 - 8 * c);
+			row[x] = pixel;
+		}
+	}
+	texture->UnlockRect(0);
+	return texture;
+}
+
+// The A, B, X and Y hints: pictures beside the program if it has them, else our own.
+void LoadPad()
+{
+	const char letters[4] = { 'a', 'b', 'x', 'y' };
+	const D3DCOLOR colours[4] = { 0xFF6CB733, 0xFFB73333, 0xFF2369A0, 0xFFE8A602 }; // sampled from Legend_A/B/X/Y
+	for (int i = 0; i < 4; ++i) {
+		char path[64];
+		sprintf_s(path, "game:\\buttons\\%c.png", letters[i]);
+		g_pad[i] = LoadPicture(path);
+		if (!g_pad[i])
+			g_pad[i] = MakeButton(static_cast<char>(toupper(letters[i])), colours[i]);
+	}
 }
 
 const Glyph &Find(const Face &face, unsigned code)
@@ -499,6 +559,12 @@ int Width(Font font, const std::string &text)
 	for (const char *at = text.c_str(); *at;)
 		width += Find(face, NextCode(at)).advance;
 	return width;
+}
+
+int CapMiddle(Font font)
+{
+	const Glyph &g = Find(g_faces[font], 'H');
+	return g.dy + g.h / 2;
 }
 
 int LineHeight(Font font)

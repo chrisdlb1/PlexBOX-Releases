@@ -40,6 +40,7 @@ void Blurred(int x, int y, int w, int h, IDirect3DTexture9 *texture, D3DCOLOR ti
 int Text(Font font, int x, int y, D3DCOLOR colour, const std::string &text, int max_width = 0);
 int Width(Font font, const std::string &text);
 int LineHeight(Font font);
+int CapMiddle(Font font); // from a line's top down to the middle of its capitals
 // The PlexBOX logo at its own size, top left at (x, y). False if its file is missing.
 enum LogoKind { kLogoMark, kLogoWordmark, kLogoLarge };
 bool Logo(LogoKind kind, int x, int y);
