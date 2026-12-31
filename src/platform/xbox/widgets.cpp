@@ -45,7 +45,7 @@ void DrawHints(int x, int y, const std::vector<Hint> &hints)
 	for (size_t i = 0; i < hints.size(); ++i) {
 		if (hints[i].button == 'K' || hints[i].button == 'S') { // BACK and START
 			ui::Cap(hints[i].button == 'K', x, y);
-			x += 55;
+			x += 60; // the 48x48 picture box, and 12 to the words
 			x += ui::Text(ui::kRegular24, x, y - ui::CapMiddle(ui::kRegular24), kSoft, hints[i].label) + 34;
 			continue;
 		}
@@ -70,12 +70,12 @@ void DrawHints(int x, int y, const std::vector<Hint> &hints)
 		}
 		const D3DCOLOR colour = hints[i].button == 'A' ? 0xFF6CB733 : hints[i].button == 'B' ? 0xFFB73333
 			: hints[i].button == 'X' ? 0xFF2369A0 : 0xFFE8A602;
-		if (!ui::PadButton(hints[i].button, x + 20, y)) {
-			ui::Rect(x, y - 20, 40, 40, colour, 20);
+		if (!ui::PadButton(hints[i].button, x + 24, y)) {
+			ui::Rect(x + 7, y - 17, 35, 35, colour, 17); // the fitted circle inside the 48x48 box
 			const std::string letter(1, hints[i].button);
-			Centred(ui::kSemi30, y - ui::LineHeight(ui::kSemi30) / 2, 0xFFFFFFFF, letter, x + 20);
+			Centred(ui::kSemi30, y - ui::CapMiddle(ui::kSemi30), 0xFFFFFFFF, letter, x + 24);
 		}
-		x += 52;
+		x += 60; // the 48x48 picture, and 12 to the words
 		x += ui::Text(ui::kRegular24, x, y - ui::CapMiddle(ui::kRegular24), kSoft, hints[i].label) + 34;
 	}
 }

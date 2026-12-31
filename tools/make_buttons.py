@@ -1,9 +1,9 @@
 """Draw the A, B, X and Y button hint pictures sharper than Microsoft's 32x32 ones.
 
-PlexBOX draws them at 40x40 on its 1920x1080 screen. The shapes below (in
+PlexBOX draws them at 48x48 on its 1920x1080 screen. The shapes below (in
 32x32 units) were fitted to Legend_A/B/X/Y.png until a 32x32 render matched them.
 Needs Pillow and Windows' Segoe UI Bold. Writes assets/buttons/a.png, b.png, x.png, y.png
-(40x40) and the mock-up's mockup/segoe/ms copies (64x64).
+(48x48) and the mock-up's mockup/segoe/ms copies (64x64).
 
 usage: python make_buttons.py
 """
@@ -16,7 +16,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets" / "buttons"
 FONT = pathlib.Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts" / "segoeuib.ttf"
-SIZE = 40
+SIZE = 48
 SS = 16  # supersampling
 
 # face colour; circle centre and radius; letter centre and size; shadow offset, blur and opacity

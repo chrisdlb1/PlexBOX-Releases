@@ -1,5 +1,8 @@
 # Version history
 
+## 0.9.6 - 2027-01-01
+- The button hint pictures are the right size now, like the console's own: A, B, X and Y at 48x48, and the BACK and START pills to match. They were drawn too small and too big before.
+
 ## 0.9.5 - 2026-12-31
 - On the sign-in screen, B now exits to the Dashboard.
 - The BACK and START hints are now pictures of the buttons, like the console's own.

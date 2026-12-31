@@ -173,18 +173,21 @@ float Ink(const Face &face, const Glyph &g, float x, float y)
 	return face.sheet[(g.y + static_cast<int>(y)) * face.sheet_w + g.x + static_cast<int>(x)] / 255.0f;
 }
 
-// A button hint of our own, 40x40: the circle and the letter in the colours of the console's own hints, the letter's
-// ink box exactly in the middle, and a hard 1 px shadow above and to the left in a darker shade of the circle.
+// A button hint of our own, 48x48: the circle and the letter in the colours of the console's own hints, fitted to
+// Legend_A/B/X/Y as in tools/make_buttons.py (in 32x32 units: centre 16.25, 16.375, radius 11.7, letter 12.5 tall),
+// the letter's ink box in the middle of the circle, and a hard 1 px shadow above and to the left in a darker shade
+// of the circle.
 IDirect3DTexture9 *MakeButton(char letter, D3DCOLOR colour)
 {
-	const int size = 40, across = 8; // samples across a pixel
-	const float tall = 20.0f;        // the letter's height
+	const int size = 48, across = 8; // samples across a pixel
+	const float unit = size / 32.0f;
+	const float cx = 16.25f * unit, cy = 16.375f * unit, radius = 11.7f * unit, tall = 12.5f * unit; // the letter's height
 	const Face &face = g_faces[ui::kBold150];
 	const Glyph &g = Find(face, letter);
 	IDirect3DTexture9 *texture = 0;
 	if (!g.h || FAILED(g_device->CreateTexture(size, size, 1, 0, D3DFMT_LIN_A8R8G8B8, D3DPOOL_DEFAULT, &texture, 0)))
 		return 0;
-	const float scale = tall / g.h, left = (size - g.w * scale) / 2, top = (size - tall) / 2;
+	const float scale = tall / g.h, left = cx - g.w * scale / 2, top = cy - tall / 2;
 	const float base[3] = { static_cast<float>((colour >> 16) & 255), static_cast<float>((colour >> 8) & 255),
 		static_cast<float>(colour & 255) };
 	D3DLOCKED_RECT locked;
@@ -197,8 +200,8 @@ IDirect3DTexture9 *MakeButton(char letter, D3DCOLOR colour)
 			for (int j = 0; j < across; ++j)
 				for (int i = 0; i < across; ++i) {
 					const float px = x + (i + 0.5f) / across, py = y + (j + 0.5f) / across;
-					const float dx = px - size / 2, dy = py - size / 2;
-					if (dx * dx + dy * dy > size * size / 4)
+					const float dx = px - cx, dy = py - cy;
+					if (dx * dx + dy * dy > radius * radius)
 						continue;
 					++inside;
 					const float white = Ink(face, g, (px - left) / scale, (py - top) / scale);
@@ -219,11 +222,11 @@ IDirect3DTexture9 *MakeButton(char letter, D3DCOLOR colour)
 	return texture;
 }
 
-// The BACK and START hints, shaped like the console's own: a white pill, 43x36, with a dark triangle pointing left or
-// right.
+// The BACK and START hints, shaped like the console's own: a white pill, 36x30, with a dark triangle pointing left or
+// right. That is the pill's ink inside the 48x48 hint picture box, centred in it (see Cap).
 IDirect3DTexture9 *MakeCap(bool left)
 {
-	const int wide = 43, tall = 36, across = 8;
+	const int wide = 36, tall = 30, across = 8;
 	IDirect3DTexture9 *texture = 0;
 	if (FAILED(g_device->CreateTexture(wide, tall, 1, 0, D3DFMT_LIN_A8R8G8B8, D3DPOOL_DEFAULT, &texture, 0)))
 		return 0;
@@ -241,8 +244,8 @@ IDirect3DTexture9 *MakeCap(bool left)
 					if (dx * dx + py * py > tall * tall / 4.0f)
 						continue;
 					++inside;
-					const float along = (left ? px : -px) + 10.8f; // from the triangle's tip
-					if (along >= 0 && along <= 18 && fabsf(py) <= along * 10.35f / 18)
+					const float along = (left ? px : -px) + 9.0f; // from the triangle's tip
+					if (along >= 0 && along <= 15 && fabsf(py) <= along * 8.625f / 15)
 						++dark;
 				}
 			DWORD pixel = (inside * 255 / (across * across)) << 24;
@@ -585,7 +588,7 @@ void Cap(bool back, int x, int cy)
 {
 	Constant(0, 0xFFFFFFFF);
 	g_device->SetTexture(0, g_cap[back ? 0 : 1]);
-	Quad(kSprite, x, cy - 18, 43, 36, 0, 0, 0, 0, 0, 1, 1);
+	Quad(kSprite, x + 6, cy - 15, 36, 30, 0, 0, 0, 0, 0, 1, 1); // centred in the 48x48 hint picture box from x
 	g_device->SetTexture(0, 0);
 }
 
@@ -596,7 +599,7 @@ bool PadButton(char button, int cx, int cy)
 		return false;
 	Constant(0, 0xFFFFFFFF);
 	g_device->SetTexture(0, g_pad[index]);
-	Quad(kSprite, cx - 20, cy - 20, 40, 40, 0, 0, 0, 0, 0, 1, 1);
+	Quad(kSprite, cx - 24, cy - 24, 48, 48, 0, 0, 0, 0, 0, 1, 1);
 	g_device->SetTexture(0, 0);
 	return true;
 }

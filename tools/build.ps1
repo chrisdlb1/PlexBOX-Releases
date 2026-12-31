@@ -1,7 +1,7 @@
 # Builds build\PlexBOX.xex with the Xbox 360 XDK's own compiler. No Visual Studio needed.
 # The XDK is found in $env:PLEXBOX_XDK, else %USERPROFILE%\xdk21256. Its files are never copied into the repo.
 $ErrorActionPreference = "Stop"
-$version = "0.9.5"
+$version = "0.9.6"
 $repo = Split-Path -Parent $PSScriptRoot
 $xdk = if ($env:PLEXBOX_XDK) { $env:PLEXBOX_XDK } else { Join-Path $env:USERPROFILE "xdk21256" }
 $bin = Join-Path $xdk "bin\win32"
